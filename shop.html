@@ -5,208 +5,409 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>TON MARKET</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://unpkg.com/@tonconnect/ui@2.0.9/dist/tonconnect-ui.min.js"></script>
 <style>
-  :root { --bg:#0e1621; --card:#17212b; --line:#243447; --acc:#2aabee; --txt:#f1f5f9; --mut:#8ea2b6; --ok:#2ecc71; }
+  :root {
+    --bg:#08090b; --bg2:#0f1114; --card:#14171b; --card2:#1a1e23;
+    --line:#262b32; --line2:#363c45;
+    --txt:#f2f4f7; --mut:#8a929c; --dim:#5d646d;
+    --acc:#e8ebef; --accTxt:#0b0c0e; --nav:64px;
+  }
   * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
-  body { margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,Segoe UI,Roboto,sans-serif; padding-bottom:150px; }
-  header { padding:18px 16px 6px; }
-  h1 { margin:0; font-size:22px; }
-  header p { margin:4px 0 0; color:var(--mut); font-size:13px; }
-  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:12px 16px; position:sticky; top:0; background:var(--bg); z-index:5; }
-  .tab { border:0; background:var(--card); color:var(--mut); border-radius:12px; padding:10px 2px; font-size:12px; font-weight:600; line-height:1.3; }
-  .tab span { display:block; font-size:20px; }
-  .tab.on { background:var(--acc); color:#fff; }
-  .panel { display:none; padding:0 16px; }
-  .panel.on { display:block; }
-  .hint { color:var(--mut); font-size:13px; line-height:1.45; margin:4px 0 12px; }
+  html { background:var(--bg); }
+  body {
+    margin:0; color:var(--txt); min-height:100vh;
+    font-family:-apple-system,"SF Pro Display","Segoe UI",Roboto,sans-serif;
+    background:
+      radial-gradient(900px 420px at 85% -80px, #20252c 0%, transparent 60%),
+      radial-gradient(700px 380px at -10% 18%, #15181d 0%, transparent 60%),
+      var(--bg);
+    background-attachment:fixed;
+    padding-bottom:calc(var(--nav) + 30px + env(safe-area-inset-bottom));
+  }
+  body.hasbar { padding-bottom:calc(var(--nav) + 150px + env(safe-area-inset-bottom)); }
+
+  header { padding:20px 18px 6px; display:flex; align-items:center; gap:14px; }
+  .logo {
+    width:44px; height:44px; border-radius:14px; flex:none; font-size:21px;
+    background:linear-gradient(145deg,#2b3038,#111316); border:1px solid var(--line2);
+    display:flex; align-items:center; justify-content:center;
+    box-shadow:0 6px 20px #0008, inset 0 1px 0 #ffffff14;
+  }
+  h1 { margin:0; font-size:20px; letter-spacing:.6px; font-weight:800; }
+  header p { margin:3px 0 0; color:var(--mut); font-size:12.5px; }
+
+  .page { display:none; padding:12px 14px 0; animation:fade .22s ease; }
+  .page.on { display:block; }
+  @keyframes fade { from{opacity:0; transform:translateY(6px)} to{opacity:1; transform:none} }
+  h2 { margin:20px 2px 10px; font-size:15px; letter-spacing:.4px; }
+
+  /* карточки */
+  .card {
+    padding:16px; border-radius:20px; margin-bottom:12px;
+    background:linear-gradient(145deg,#232830,#14171b 70%);
+    border:1px solid var(--line2); box-shadow:0 10px 30px #0008, inset 0 1px 0 #ffffff12;
+  }
+  .lab { color:var(--mut); font-size:11.5px; letter-spacing:.6px; text-transform:uppercase; }
+  .big { font-size:32px; font-weight:800; line-height:1.1; margin-top:4px; }
+  .big small { font-size:15px; color:var(--mut); font-weight:700; margin-left:5px; }
+  .sub { color:var(--mut); font-size:12.5px; margin-top:6px; overflow-wrap:anywhere; line-height:1.45; }
+  .row { display:flex; gap:8px; margin-top:14px; }
+  .btn {
+    flex:1; border:1px solid var(--line2); background:var(--card2); color:var(--txt);
+    border-radius:13px; padding:12px 6px; font-size:14px; font-weight:700;
+  }
+  .btn.main { background:linear-gradient(180deg,#f4f6f8,#cfd4da); color:var(--accTxt); border:0; }
+  .btn.hide { display:none; }
+
+  .tiles { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .tile {
+    background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--line);
+    border-radius:16px; padding:16px 12px; text-align:left; transition:.15s;
+  }
+  .tile:active { transform:scale(.97); }
+  .tile span { font-size:24px; display:block; margin-bottom:8px; }
+  .tile b { font-size:15px; display:block; }
+  .tile small { color:var(--mut); font-size:12px; display:block; margin-top:3px; }
+
+  .hint {
+    color:var(--mut); font-size:13px; line-height:1.5; margin:0 0 14px;
+    padding:12px 14px; border-radius:14px; background:var(--bg2); border:1px solid var(--line);
+  }
+
+  /* подвкладки магазина */
+  .subtabs {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:5px; padding:5px; margin-bottom:14px;
+    border-radius:16px; background:var(--bg2); border:1px solid var(--line);
+  }
+  .subtabs button {
+    border:0; background:transparent; color:var(--mut); border-radius:12px;
+    padding:10px 2px; font-size:12px; font-weight:700; transition:.18s;
+  }
+  .subtabs button.on { background:linear-gradient(180deg,#2a2f36,#1d2127); color:#fff; box-shadow:inset 0 1px 0 #ffffff14; }
+  .sp { display:none; }
+  .sp.on { display:block; animation:fade .22s ease; }
+
   .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-  .item { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:14px 10px; text-align:center; }
-  .item b { display:block; font-size:18px; }
-  .item small { display:block; color:var(--mut); margin-top:4px; font-size:12px; line-height:1.4; }
-  .item.on { border-color:var(--acc); background:#12303f; }
-  label { display:block; color:var(--mut); font-size:13px; margin:14px 0 6px; }
-  input { width:100%; padding:14px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; outline:none; }
-  input:focus { border-color:var(--acc); }
-  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
-  .seg button { border:2px solid var(--line); background:var(--card); color:var(--mut); border-radius:12px; padding:12px 4px; font-size:14px; font-weight:600; }
-  .seg button.on { border-color:var(--acc); color:#fff; background:#12303f; }
-  .promo { margin:18px 16px 0; background:var(--card); border-radius:14px; padding:12px 14px; }
-  .promo label { margin:0 0 6px; }
-  .promo small { color:var(--mut); font-size:12px; display:block; margin-top:6px; }
-  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); z-index:10; }
-  .sum { font-size:14px; color:var(--mut); min-height:20px; margin-bottom:8px; text-align:center; }
+  .item {
+    background:linear-gradient(180deg,var(--card2),var(--card)); border:1px solid var(--line);
+    border-radius:16px; padding:16px 10px; text-align:center; transition:.15s; position:relative;
+  }
+  .item:active { transform:scale(.97); }
+  .item b { display:block; font-size:19px; font-weight:800; }
+  .item small { display:block; color:var(--mut); margin-top:5px; font-size:12.5px; }
+  .item.on { border-color:#aab1ba; background:linear-gradient(180deg,#262b32,#1a1e23); box-shadow:0 0 0 1px #aab1ba55, 0 8px 22px #000a; }
+  .item.on::after {
+    content:"✓"; position:absolute; top:7px; right:9px; font-size:12px; font-weight:800;
+    width:18px; height:18px; border-radius:50%; background:var(--acc); color:var(--accTxt);
+    display:flex; align-items:center; justify-content:center;
+  }
+
+  label { display:block; color:var(--mut); font-size:12.5px; margin:18px 2px 7px; letter-spacing:.3px; text-transform:uppercase; }
+  input[type=text] {
+    width:100%; padding:15px 16px; border-radius:14px; border:1px solid var(--line);
+    background:var(--bg2); color:var(--txt); font-size:16px; outline:none; transition:.15s;
+  }
+  input::placeholder { color:var(--dim); }
+  input:focus { border-color:#8f97a2; background:var(--card); }
+  .seg { display:grid; gap:8px; grid-template-columns:1fr 1fr; }
+  .seg.three { grid-template-columns:1fr 1fr 1fr; }
+  .seg button {
+    border:1px solid var(--line); background:var(--bg2); color:var(--mut);
+    border-radius:14px; padding:13px 2px; font-size:13px; font-weight:700; transition:.15s;
+  }
+  .seg button.on { border-color:#aab1ba; color:#fff; background:linear-gradient(180deg,#262b32,#1a1e23); }
+
+  .promo { margin-top:20px; padding:14px 16px 12px; border-radius:18px; background:var(--bg2); border:1px dashed var(--line2); }
+  .promo label { margin:0 0 8px; }
+  .promo input { background:var(--card); }
+  .promo small { color:var(--dim); font-size:11.5px; display:block; margin-top:8px; line-height:1.4; }
+
+  /* друзья */
+  .pct { font-size:44px; font-weight:800; letter-spacing:-1px; }
+  .link { display:flex; gap:8px; margin-top:12px; }
+  .link input { flex:1; font-size:13px; padding:13px 12px; }
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+  .stat { background:var(--bg2); border:1px solid var(--line); border-radius:16px; padding:14px; }
+  .stat b { display:block; font-size:24px; margin-top:4px; }
+  .steps { margin:0; padding:0; list-style:none; counter-reset:s; }
+  .steps li { counter-increment:s; display:flex; gap:12px; align-items:flex-start; padding:10px 0; color:var(--mut); font-size:13.5px; line-height:1.45; }
+  .steps li::before {
+    content:counter(s); flex:none; width:26px; height:26px; border-radius:50%;
+    background:var(--card2); border:1px solid var(--line2); color:var(--txt);
+    display:flex; align-items:center; justify-content:center; font-weight:800; font-size:13px;
+  }
+
+  /* помощь */
+  details { background:var(--bg2); border:1px solid var(--line); border-radius:14px; margin-bottom:8px; padding:0 14px; }
+  summary { padding:14px 0; font-weight:700; font-size:14px; cursor:pointer; list-style:none; }
+  summary::-webkit-details-marker { display:none; }
+  summary::after { content:"＋"; float:right; color:var(--mut); }
+  details[open] summary::after { content:"−"; }
+  details p { margin:0 0 14px; color:var(--mut); font-size:13.5px; line-height:1.55; }
+
+  /* нижние панели */
+  .bar {
+    position:fixed; left:0; right:0; z-index:10; display:none;
+    bottom:calc(var(--nav) + env(safe-area-inset-bottom));
+    padding:10px 16px 12px;
+    background:#0b0c0e; border-top:1px solid var(--line);
+  }
+  .bar.on { display:block; }
+  .sum { font-size:14px; color:var(--mut); min-height:20px; margin-bottom:9px; text-align:center; }
   .sum b { color:var(--txt); }
-  .go { width:100%; border:0; border-radius:14px; background:var(--acc); color:#fff; font-size:17px; font-weight:700; padding:15px; }
-  .go:disabled { opacity:.4; }
-  .warn { color:#f5a623; font-size:12px; margin-top:10px; line-height:1.4; }
+  .go {
+    width:100%; border:0; border-radius:16px; padding:16px; font-size:16.5px; font-weight:800;
+    color:var(--accTxt); background:linear-gradient(180deg,#f4f6f8,#cfd4da);
+    box-shadow:0 8px 24px #0009, inset 0 1px 0 #fff; transition:.15s;
+  }
+  .go:active { transform:scale(.985); }
+  .go:disabled { background:var(--card2); color:var(--dim); box-shadow:none; }
+
+  .nav {
+    position:fixed; left:0; right:0; bottom:0; z-index:20;
+    display:grid; grid-template-columns:repeat(5,1fr);
+    padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+    background:#0b0c0ef2; border-top:1px solid var(--line);
+    backdrop-filter:blur(14px); -webkit-backdrop-filter:blur(14px);
+  }
+  .nav button { border:0; background:transparent; color:var(--dim); font-size:10.5px; font-weight:700; padding:6px 0; border-radius:12px; }
+  .nav button span { display:block; font-size:20px; margin-bottom:2px; filter:grayscale(1) brightness(.8); }
+  .nav button.on { color:#fff; }
+  .nav button.on span { filter:none; }
 </style>
 </head>
 <body>
 
 <header>
-  <h1>💎 TON MARKET</h1>
-  <p>Купить и продать TON, звёзды, активация кошелька</p>
+  <div class="logo">💎</div>
+  <div>
+    <h1>TON MARKET</h1>
+    <p>TON, звёзды Telegram и кошелёк</p>
+  </div>
 </header>
 
-<div class="tabs">
-  <button class="tab on" data-p="buy"><span>🟢</span>Купить TON</button>
-  <button class="tab" data-p="stars"><span>⭐</span>Звёзды</button>
-  <button class="tab" data-p="wallet"><span>👛</span>Кошелёк</button>
-  <button class="tab" data-p="sell"><span>🔴</span>Продать</button>
-</div>
-
-<!-- КУПИТЬ TON -->
-<div class="panel on" id="buy">
-  <p class="hint">Выберите количество TON. Оплата звёздами Telegram: бот выставит счёт.<br>После оплаты скиньте скриншот @xxxfolo и получите TON.</p>
-  <div class="grid" id="buyGrid"></div>
-  <label>Или своё количество TON</label>
-  <input id="buyCustom" type="text" inputmode="decimal" placeholder="Например: 7 или 0.1">
-</div>
-
-<!-- ЗВЁЗДЫ -->
-<div class="panel" id="stars">
-  <p class="hint">Звёзды Telegram для подарков, подписок и мини-приложений. Выберите пакет и способ оплаты.</p>
-  <div class="grid" id="starGrid"></div>
-  <label>Способ оплаты</label>
-  <div class="seg" id="starMethod">
-    <button data-m="card" class="on">💳 Картой (грн)</button>
-    <button data-m="ton">💎 В TON</button>
+<!-- ===== ГЛАВНАЯ ===== -->
+<section class="page on" id="p-home">
+  <div class="card">
+    <div class="lab">Баланс кошелька</div>
+    <div class="big"><span id="wBal">—</span><small>TON</small></div>
+    <div class="sub" id="wAddr">Кошелёк не подключён</div>
+    <div class="row">
+      <button class="btn main" id="wConnect">👛 Подключить кошелёк</button>
+      <button class="btn hide" id="wRefresh">🔄 Обновить</button>
+      <button class="btn hide" id="wOff">Отвязать</button>
+    </div>
   </div>
-</div>
 
-<!-- КОШЕЛЁК -->
-<div class="panel" id="wallet">
-  <p class="hint">Запуск вашего TON-кошелька. Введите свой тэг и выберите способ оплаты.<br>Никогда не отправляйте секретную фразу или приватный ключ!</p>
-  <label>Ваш тэг с @</label>
-  <input id="wTag" type="text" placeholder="@username" autocapitalize="off" autocomplete="off">
-  <label>Способ оплаты</label>
-  <div class="seg" id="wMethod">
-    <button data-m="stars" class="on">⭐ Звёздами</button>
-    <button data-m="card">💳 Картой (грн)</button>
+  <div class="card">
+    <div class="lab">Баланс звёзд</div>
+    <div class="big"><span id="hBal">0</span><small>⭐</small></div>
+    <div class="sub">Тратится на покупки в магазине</div>
+    <div class="row"><button class="btn main" data-go="balance">➕ Пополнить</button></div>
   </div>
-</div>
 
-<!-- ПРОДАТЬ -->
-<div class="panel" id="sell">
-  <p class="hint">Сколько TON хотите продать? Мы покажем контакт @xxxfolo, и вы согласуете цену и перевод.</p>
-  <label>Количество TON</label>
-  <input id="sellAmt" type="text" inputmode="decimal" placeholder="Например: 5">
-</div>
+  <h2>Разделы</h2>
+  <div class="tiles">
+    <button class="tile" data-go="shop" data-sub="buy"><span>🟢</span><b>Купить TON</b><small>Звёздами или с баланса</small></button>
+    <button class="tile" data-go="shop" data-sub="stars"><span>⭐</span><b>Купить звёзды</b><small>Пакеты от 50</small></button>
+    <button class="tile" data-go="shop" data-sub="wallet"><span>👛</span><b>Кошелёк</b><small>Активация</small></button>
+    <button class="tile" data-go="shop" data-sub="sell"><span>🔴</span><b>Продать TON</b><small>Заявка</small></button>
+  </div>
 
-<div class="promo">
-  <label>🎟 Промокод (если есть)</label>
-  <input id="promo" type="text" placeholder="Введите промокод" autocapitalize="characters" autocomplete="off">
-  <small>Скидка применится при оформлении, бот покажет итоговую цену. Промокод одноразовый.</small>
-</div>
+  <div class="card" style="margin-top:12px">
+    <div class="lab">Реферальная программа</div>
+    <div class="big" style="font-size:22px">Получай 15% от покупок друзей</div>
+    <div class="row"><button class="btn" data-go="friends">🎁 Пригласить друзей</button></div>
+  </div>
+</section>
 
-<div class="bar">
+<!-- ===== МАГАЗИН ===== -->
+<section class="page" id="p-shop">
+  <div class="subtabs" id="subtabs">
+    <button data-s="buy" class="on">🟢 TON</button>
+    <button data-s="stars">⭐ Звёзды</button>
+    <button data-s="wallet">👛 Кошелёк</button>
+    <button data-s="sell">🔴 Продать</button>
+  </div>
+
+  <div class="sp on" id="s-buy">
+    <p class="hint">Выберите количество TON. После оплаты скиньте скриншот @xxxfolo и получите TON.</p>
+    <div class="grid" id="buyGrid"></div>
+    <label>Своё количество TON</label>
+    <input id="buyCustom" type="text" inputmode="decimal" placeholder="Например: 7 или 0.1">
+    <label>Способ оплаты</label>
+    <div class="seg" id="buyMethod">
+      <button data-m="inv" class="on">⭐ Счётом</button>
+      <button data-m="bal">💰 С баланса</button>
+    </div>
+  </div>
+
+  <div class="sp" id="s-stars">
+    <p class="hint">Звёзды Telegram для подарков, подписок и мини-приложений. Выберите пакет и способ оплаты.</p>
+    <div class="grid" id="starGrid"></div>
+    <label>Способ оплаты</label>
+    <div class="seg" id="starMethod">
+      <button data-m="card" class="on">💳 Картой</button>
+      <button data-m="ton">💎 В TON</button>
+    </div>
+  </div>
+
+  <div class="sp" id="s-wallet">
+    <p class="hint">Запуск вашего TON-кошелька. Введите свой тэг и выберите способ оплаты. Никогда не отправляйте секретную фразу или приватный ключ!</p>
+    <label>Ваш тэг с @</label>
+    <input id="wTag" type="text" placeholder="@username" autocapitalize="off" autocomplete="off">
+    <label>Способ оплаты</label>
+    <div class="seg three" id="wMethod">
+      <button data-m="stars" class="on">⭐ Счётом</button>
+      <button data-m="bal">💰 Баланс</button>
+      <button data-m="card">💳 Картой</button>
+    </div>
+  </div>
+
+  <div class="sp" id="s-sell">
+    <p class="hint">Сколько TON хотите продать? Мы покажем контакт @xxxfolo, и вы согласуете цену и перевод.</p>
+    <label>Количество TON</label>
+    <input id="sellAmt" type="text" inputmode="decimal" placeholder="Например: 5">
+  </div>
+
+  <div class="promo">
+    <label>🎟 Промокод</label>
+    <input id="promo" type="text" placeholder="Если есть" autocapitalize="characters" autocomplete="off">
+    <small>Скидка применится при оформлении. Бот покажет итоговую цену. Промокод одноразовый.</small>
+  </div>
+</section>
+
+<!-- ===== БАЛАНС ===== -->
+<section class="page" id="p-balance">
+  <div class="card">
+    <div class="lab">Баланс звёзд</div>
+    <div class="big"><span id="bBal">0</span><small>⭐</small></div>
+    <div class="sub">Баланс тратится в магазине: покупка TON и активация кошелька. Вернуть звёзды обратно нельзя.</div>
+  </div>
+  <h2>Пополнить</h2>
+  <div class="grid" id="topGrid"></div>
+  <label>Своя сумма (от 10 до 10000 ⭐)</label>
+  <input id="topCustom" type="text" inputmode="numeric" placeholder="Например: 300">
+  <p class="hint" style="margin-top:14px">Пополнение идёт обычным счётом Telegram Stars. После оплаты баланс обновится, и в чате придёт подтверждение.</p>
+</section>
+
+<!-- ===== ДРУЗЬЯ ===== -->
+<section class="page" id="p-friends">
+  <div class="card">
+    <div class="lab">Ваш бонус</div>
+    <div class="pct">15%</div>
+    <div class="sub">от каждой покупки приглашённого друга приходит вам звёздами на баланс.</div>
+    <div class="link">
+      <input id="refLink" type="text" readonly value="">
+    </div>
+    <div class="row">
+      <button class="btn main" id="refCopy">📋 Скопировать</button>
+      <button class="btn" id="refShare">📤 Поделиться</button>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="lab">Друзей</div><b id="fCount">0</b></div>
+    <div class="stat"><div class="lab">Заработано</div><b><span id="fEarn">0</span> ⭐</b></div>
+  </div>
+
+  <h2>Как это работает</h2>
+  <ol class="steps">
+    <li>Отправьте другу свою ссылку.</li>
+    <li>Друг запускает бота по ссылке и делает покупки.</li>
+    <li>С каждой его оплаты вы получаете 15% звёздами на баланс.</li>
+    <li>Баланс можно тратить в магазине на TON и активацию кошелька.</li>
+  </ol>
+</section>
+
+<!-- ===== ПОМОЩЬ ===== -->
+<section class="page" id="p-help">
+  <details><summary>Как купить TON?</summary><p>Откройте «Магазин», выберите количество TON и способ оплаты (счётом звёзд или с баланса). После оплаты скиньте скриншот @xxxfolo, и вы получите TON на свой кошелёк.</p></details>
+  <details><summary>Как купить звёзды?</summary><p>В «Магазин → Звёзды» выберите пакет и способ оплаты. Бот напишет, как оплатить, а реквизиты вам пришлют в личке @xxxfolo.</p></details>
+  <details><summary>Что такое баланс звёзд?</summary><p>Это ваш счёт внутри магазина. Его можно пополнить звёздами Telegram и тратить на покупки здесь. Вывести или вернуть звёзды обратно нельзя.</p></details>
+  <details><summary>Как работает реферальная программа?</summary><p>Вы делитесь своей ссылкой. Когда друг, пришедший по ней, платит звёздами, вы получаете 15% от суммы на свой баланс. Начисление приходит сообщением от бота.</p></details>
+  <details><summary>Зачем подключать кошелёк?</summary><p>Так вы видите баланс TON, а мы видим адрес, куда отправлять ваши TON. Мы ничего не можем списать: любое действие подтверждаете только вы.</p></details>
+  <details><summary>Что такое активация кошелька?</summary><p>Новый TON-кошелёк нужно запустить небольшой операцией. Введите свой тэг, оплатите, и скиньте скриншот @xxxfolo.</p></details>
+  <div class="row" style="margin-top:14px"><button class="btn main" id="contact">💬 Написать @xxxfolo</button></div>
+</section>
+
+<div class="bar" id="bar">
   <div class="sum" id="sum">Выберите товар</div>
   <button class="go" id="go" disabled>Оформить</button>
 </div>
 
+<nav class="nav" id="nav">
+  <button class="on" data-go="home"><span>🏠</span>Главная</button>
+  <button data-go="shop"><span>🛍</span>Магазин</button>
+  <button data-go="balance"><span>💰</span>Баланс</button>
+  <button data-go="friends"><span>🎁</span>Друзья</button>
+  <button data-go="help"><span>❓</span>Помощь</button>
+</nav>
+
 <script>
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+if (tg) { try { tg.ready(); tg.expand(); tg.setHeaderColor("#08090b"); tg.setBackgroundColor("#08090b"); } catch(e){} }
+
+/* Данные от бота (только для показа, баланс хранит и проверяет бот) */
+const Q = new URLSearchParams(location.search);
+const BAL = Math.max(0, parseInt(Q.get("b") || "0", 10) || 0);
+const FRIENDS = Math.max(0, parseInt(Q.get("rf") || "0", 10) || 0);
+const EARNED = Math.max(0, parseInt(Q.get("re") || "0", 10) || 0);
+const BN = (Q.get("bn") || "").replace(/[^A-Za-z0-9_]/g, "");
+const UID = (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) ? tg.initDataUnsafe.user.id : 0;
 
 /* Цены для показа. Итоговую цену всегда считает бот. */
 const STARS_PER_TON = 87;
 const FIXED = { 0.1: 8 };
-const UAH_PER_STAR = 1.0;
 const MARKUP = 1.15;
 const WALLET = 30;
 const BUY = [0.1, 1, 5, 10, 25, 50, 100];
+const TOPUP = [50, 100, 250, 500, 1000, 2500];
 const FRAG = { 50:0.8086, 75:1.2129, 100:1.6172, 150:2.4258, 250:4.0430, 350:5.6602,
                500:8.0860, 750:12.13, 1000:16.17, 1500:24.26, 2500:40.43 };
 
 const $ = id => document.getElementById(id);
-let tab = "buy", buySel = null, starSel = null, starM = "card", wM = "stars";
-
 const fmtN = n => n >= 1000 ? (n / 1000) + "K" : String(n);
 const tonStars = t => FIXED[t] !== undefined ? FIXED[t] : Math.round(t * STARS_PER_TON);
-const uah = n => Math.round(n * UAH_PER_STAR);
 const starTon = n => (FRAG[n] * MARKUP).toFixed(2);
 const num = s => parseFloat(String(s).replace(",", "."));
 
-/* ---- сетки ---- */
-BUY.forEach(t => {
-  const d = document.createElement("div");
-  d.className = "item";
-  d.innerHTML = "<b>" + t + " TON</b><small>≈ " + tonStars(t) + " ⭐</small>";
-  d.onclick = () => { buySel = t; $("buyCustom").value = ""; mark("buyGrid", d); upd(); };
-  $("buyGrid").appendChild(d);
-});
-Object.keys(FRAG).map(Number).forEach(n => {
-  const d = document.createElement("div");
-  d.className = "item";
-  d.innerHTML = "<b>⭐ " + fmtN(n) + "</b><small>" + uah(n) + " грн<br>" + starTon(n) + " TON</small>";
-  d.onclick = () => { starSel = n; mark("starGrid", d); upd(); };
-  $("starGrid").appendChild(d);
-});
+let page = "home", sub = "buy";
+let buySel = null, buyM = "inv", starSel = null, starM = "card", wM = "stars", topSel = null;
+
+/* ---------- показ баланса ---------- */
+["hBal", "bBal"].forEach(id => $(id).textContent = BAL);
+$("fCount").textContent = FRIENDS;
+$("fEarn").textContent = EARNED;
+
+/* ---------- навигация ---------- */
+function go(p, s) {
+  page = p; if (s) sub = s;
+  document.querySelectorAll(".page").forEach(x => x.classList.remove("on"));
+  $("p-" + p).classList.add("on");
+  document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.go === p));
+  document.querySelectorAll("#subtabs button").forEach(b => b.classList.toggle("on", b.dataset.s === sub));
+  document.querySelectorAll(".sp").forEach(x => x.classList.toggle("on", x.id === "s-" + sub));
+  window.scrollTo(0, 0);
+  upd();
+}
+document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => go(b.dataset.go, b.dataset.sub));
+document.querySelectorAll("#subtabs button").forEach(b => b.onclick = () => go("shop", b.dataset.s));
+
+/* ---------- сетки ---------- */
 function mark(gridId, el) {
   document.querySelectorAll("#" + gridId + " .item").forEach(x => x.classList.remove("on"));
   el.classList.add("on");
 }
-
-/* ---- вкладки и переключатели ---- */
-document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
-  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
-  document.querySelectorAll(".panel").forEach(x => x.classList.remove("on"));
-  t.classList.add("on"); $(t.dataset.p).classList.add("on");
-  tab = t.dataset.p; upd();
+BUY.forEach(t => {
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = "<b>" + t + " TON</b><small>" + tonStars(t) + " ⭐</small>";
+  d.onclick = () => { buySel = t; $("buyCustom").value = ""; mark("buyGrid", d); upd(); };
+  $("buyGrid").appendChild(d);
 });
-function seg(id, cb) {
-  document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => {
-    document.querySelectorAll("#" + id + " button").forEach(x => x.classList.remove("on"));
-    b.classList.add("on"); cb(b.dataset.m); upd();
-  });
-}
-seg("starMethod", m => starM = m);
-seg("wMethod", m => wM = m);
-["buyCustom", "wTag", "sellAmt"].forEach(id => $(id).addEventListener("input", () => {
-  if (id === "buyCustom") {
-    buySel = null;
-    document.querySelectorAll("#buyGrid .item").forEach(x => x.classList.remove("on"));
-  }
-  upd();
-}));
-
-/* ---- заказ ---- */
-function order() {
-  if (tab === "buy") {
-    let t = buySel;
-    if (t === null && $("buyCustom").value.trim()) t = num($("buyCustom").value);
-    if (t === null || !isFinite(t) || t < 0.1) return null;
-    t = Math.round(t * 10) / 10;
-    return { o: { t: "buy", ton: t }, s: "<b>" + t + " TON</b> за ≈ <b>" + tonStars(t) + " ⭐</b>" };
-  }
-  if (tab === "stars") {
-    if (starSel === null) return null;
-    const price = starM === "card" ? uah(starSel) + " грн" : starTon(starSel) + " TON";
-    return { o: { t: "stars", n: starSel, m: starM }, s: "<b>" + fmtN(starSel) + " ⭐</b> за <b>" + price + "</b>" };
-  }
-  if (tab === "wallet") {
-    const tag = $("wTag").value.trim();
-    if (!/^@[A-Za-z0-9_]{2,40}$/.test(tag)) return null;
-    const price = wM === "stars" ? WALLET + " ⭐" : uah(WALLET) + " грн";
-    return { o: { t: "wallet", tag: tag, m: wM }, s: "Активация кошелька <b>" + tag + "</b> за <b>" + price + "</b>" };
-  }
-  const a = num($("sellAmt").value);
-  if (!isFinite(a) || a <= 0) return null;
-  return { o: { t: "sell", amount: a }, s: "Продать <b>" + a + " TON</b>" };
-}
-function upd() {
-  const r = order();
-  $("sum").innerHTML = r ? r.s : "Заполните данные выше";
-  $("go").disabled = !r;
-}
-$("go").onclick = () => {
-  const r = order(); if (!r) return;
-  const p = r.o; const code = $("promo").value.trim();
-  if (code) p.promo = code;
-  if (tg && tg.sendData) { tg.sendData(JSON.stringify(p)); }
-  else { alert("Откройте магазин из Telegram-бота.\n\n" + JSON.stringify(p)); }
-};
-upd();
-</script>
-</body>
-</html>
+Object.keys(FRAG).map(Number).forEach(n => {
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = "<b>⭐ " + fmtN(n) + "</b><small>" + starTon(n) + " TON</small>";
+  d.onclick = () => { starSel = n; mark("starGrid", d); upd(); };
+  $("starGrid").appendChild(
