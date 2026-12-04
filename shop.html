@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>TON MARKET</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg:#0e1621; --card:#17212b; --line:#243447; --acc:#2aabee; --txt:#f1f5f9; --mut:#8ea2b6; --ok:#2ecc71; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; background:var(--bg); color:var(--txt); font-family:-apple-system,Segoe UI,Roboto,sans-serif; padding-bottom:150px; }
+  header { padding:18px 16px 6px; }
+  h1 { margin:0; font-size:22px; }
+  header p { margin:4px 0 0; color:var(--mut); font-size:13px; }
+  .tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; padding:12px 16px; position:sticky; top:0; background:var(--bg); z-index:5; }
+  .tab { border:0; background:var(--card); color:var(--mut); border-radius:12px; padding:10px 2px; font-size:12px; font-weight:600; line-height:1.3; }
+  .tab span { display:block; font-size:20px; }
+  .tab.on { background:var(--acc); color:#fff; }
+  .panel { display:none; padding:0 16px; }
+  .panel.on { display:block; }
+  .hint { color:var(--mut); font-size:13px; line-height:1.45; margin:4px 0 12px; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .item { background:var(--card); border:2px solid var(--line); border-radius:14px; padding:14px 10px; text-align:center; }
+  .item b { display:block; font-size:18px; }
+  .item small { display:block; color:var(--mut); margin-top:4px; font-size:12px; line-height:1.4; }
+  .item.on { border-color:var(--acc); background:#12303f; }
+  label { display:block; color:var(--mut); font-size:13px; margin:14px 0 6px; }
+  input { width:100%; padding:14px; border-radius:12px; border:2px solid var(--line); background:var(--card); color:var(--txt); font-size:16px; outline:none; }
+  input:focus { border-color:var(--acc); }
+  .seg { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:6px; }
+  .seg button { border:2px solid var(--line); background:var(--card); color:var(--mut); border-radius:12px; padding:12px 4px; font-size:14px; font-weight:600; }
+  .seg button.on { border-color:var(--acc); color:#fff; background:#12303f; }
+  .promo { margin:18px 16px 0; background:var(--card); border-radius:14px; padding:12px 14px; }
+  .promo label { margin:0 0 6px; }
+  .promo small { color:var(--mut); font-size:12px; display:block; margin-top:6px; }
+  .bar { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:12px 16px calc(12px + env(safe-area-inset-bottom)); z-index:10; }
+  .sum { font-size:14px; color:var(--mut); min-height:20px; margin-bottom:8px; text-align:center; }
+  .sum b { color:var(--txt); }
+  .go { width:100%; border:0; border-radius:14px; background:var(--acc); color:#fff; font-size:17px; font-weight:700; padding:15px; }
+  .go:disabled { opacity:.4; }
+  .warn { color:#f5a623; font-size:12px; margin-top:10px; line-height:1.4; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>💎 TON MARKET</h1>
+  <p>Купить и продать TON, звёзды, активация кошелька</p>
+</header>
+
+<div class="tabs">
+  <button class="tab on" data-p="buy"><span>🟢</span>Купить TON</button>
+  <button class="tab" data-p="stars"><span>⭐</span>Звёзды</button>
+  <button class="tab" data-p="wallet"><span>👛</span>Кошелёк</button>
+  <button class="tab" data-p="sell"><span>🔴</span>Продать</button>
+</div>
+
+<!-- КУПИТЬ TON -->
+<div class="panel on" id="buy">
+  <p class="hint">Выберите количество TON. Оплата звёздами Telegram: бот выставит счёт.<br>После оплаты скиньте скриншот @xxxfolo и получите TON.</p>
+  <div class="grid" id="buyGrid"></div>
+  <label>Или своё количество TON</label>
+  <input id="buyCustom" type="text" inputmode="decimal" placeholder="Например: 7 или 0.1">
+</div>
+
+<!-- ЗВЁЗДЫ -->
+<div class="panel" id="stars">
+  <p class="hint">Звёзды Telegram для подарков, подписок и мини-приложений. Выберите пакет и способ оплаты.</p>
+  <div class="grid" id="starGrid"></div>
+  <label>Способ оплаты</label>
+  <div class="seg" id="starMethod">
+    <button data-m="card" class="on">💳 Картой (грн)</button>
+    <button data-m="ton">💎 В TON</button>
+  </div>
+</div>
+
+<!-- КОШЕЛЁК -->
+<div class="panel" id="wallet">
+  <p class="hint">Запуск вашего TON-кошелька. Введите свой тэг и выберите способ оплаты.<br>Никогда не отправляйте секретную фразу или приватный ключ!</p>
+  <label>Ваш тэг с @</label>
+  <input id="wTag" type="text" placeholder="@username" autocapitalize="off" autocomplete="off">
+  <label>Способ оплаты</label>
+  <div class="seg" id="wMethod">
+    <button data-m="stars" class="on">⭐ Звёздами</button>
+    <button data-m="card">💳 Картой (грн)</button>
+  </div>
+</div>
+
+<!-- ПРОДАТЬ -->
+<div class="panel" id="sell">
+  <p class="hint">Сколько TON хотите продать? Мы покажем контакт @xxxfolo, и вы согласуете цену и перевод.</p>
+  <label>Количество TON</label>
+  <input id="sellAmt" type="text" inputmode="decimal" placeholder="Например: 5">
+</div>
+
+<div class="promo">
+  <label>🎟 Промокод (если есть)</label>
+  <input id="promo" type="text" placeholder="Введите промокод" autocapitalize="characters" autocomplete="off">
+  <small>Скидка применится при оформлении, бот покажет итоговую цену. Промокод одноразовый.</small>
+</div>
+
+<div class="bar">
+  <div class="sum" id="sum">Выберите товар</div>
+  <button class="go" id="go" disabled>Оформить</button>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { try { tg.ready(); tg.expand(); } catch(e){} }
+
+/* Цены для показа. Итоговую цену всегда считает бот. */
+const STARS_PER_TON = 87;
+const FIXED = { 0.1: 8 };
+const UAH_PER_STAR = 1.0;
+const MARKUP = 1.15;
+const WALLET = 30;
+const BUY = [0.1, 1, 5, 10, 25, 50, 100];
+const FRAG = { 50:0.8086, 75:1.2129, 100:1.6172, 150:2.4258, 250:4.0430, 350:5.6602,
+               500:8.0860, 750:12.13, 1000:16.17, 1500:24.26, 2500:40.43 };
+
+const $ = id => document.getElementById(id);
+let tab = "buy", buySel = null, starSel = null, starM = "card", wM = "stars";
+
+const fmtN = n => n >= 1000 ? (n / 1000) + "K" : String(n);
+const tonStars = t => FIXED[t] !== undefined ? FIXED[t] : Math.round(t * STARS_PER_TON);
+const uah = n => Math.round(n * UAH_PER_STAR);
+const starTon = n => (FRAG[n] * MARKUP).toFixed(2);
+const num = s => parseFloat(String(s).replace(",", "."));
+
+/* ---- сетки ---- */
+BUY.forEach(t => {
+  const d = document.createElement("div");
+  d.className = "item";
+  d.innerHTML = "<b>" + t + " TON</b><small>≈ " + tonStars(t) + " ⭐</small>";
+  d.onclick = () => { buySel = t; $("buyCustom").value = ""; mark("buyGrid", d); upd(); };
+  $("buyGrid").appendChild(d);
+});
+Object.keys(FRAG).map(Number).forEach(n => {
+  const d = document.createElement("div");
+  d.className = "item";
+  d.innerHTML = "<b>⭐ " + fmtN(n) + "</b><small>" + uah(n) + " грн<br>" + starTon(n) + " TON</small>";
+  d.onclick = () => { starSel = n; mark("starGrid", d); upd(); };
+  $("starGrid").appendChild(d);
+});
+function mark(gridId, el) {
+  document.querySelectorAll("#" + gridId + " .item").forEach(x => x.classList.remove("on"));
+  el.classList.add("on");
+}
+
+/* ---- вкладки и переключатели ---- */
+document.querySelectorAll(".tab").forEach(t => t.onclick = () => {
+  document.querySelectorAll(".tab").forEach(x => x.classList.remove("on"));
+  document.querySelectorAll(".panel").forEach(x => x.classList.remove("on"));
+  t.classList.add("on"); $(t.dataset.p).classList.add("on");
+  tab = t.dataset.p; upd();
+});
+function seg(id, cb) {
+  document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => {
+    document.querySelectorAll("#" + id + " button").forEach(x => x.classList.remove("on"));
+    b.classList.add("on"); cb(b.dataset.m); upd();
+  });
+}
+seg("starMethod", m => starM = m);
+seg("wMethod", m => wM = m);
+["buyCustom", "wTag", "sellAmt"].forEach(id => $(id).addEventListener("input", () => {
+  if (id === "buyCustom") {
+    buySel = null;
+    document.querySelectorAll("#buyGrid .item").forEach(x => x.classList.remove("on"));
+  }
+  upd();
+}));
+
+/* ---- заказ ---- */
+function order() {
+  if (tab === "buy") {
+    let t = buySel;
+    if (t === null && $("buyCustom").value.trim()) t = num($("buyCustom").value);
+    if (t === null || !isFinite(t) || t < 0.1) return null;
+    t = Math.round(t * 10) / 10;
+    return { o: { t: "buy", ton: t }, s: "<b>" + t + " TON</b> за ≈ <b>" + tonStars(t) + " ⭐</b>" };
+  }
+  if (tab === "stars") {
+    if (starSel === null) return null;
+    const price = starM === "card" ? uah(starSel) + " грн" : starTon(starSel) + " TON";
+    return { o: { t: "stars", n: starSel, m: starM }, s: "<b>" + fmtN(starSel) + " ⭐</b> за <b>" + price + "</b>" };
+  }
+  if (tab === "wallet") {
+    const tag = $("wTag").value.trim();
+    if (!/^@[A-Za-z0-9_]{2,40}$/.test(tag)) return null;
+    const price = wM === "stars" ? WALLET + " ⭐" : uah(WALLET) + " грн";
+    return { o: { t: "wallet", tag: tag, m: wM }, s: "Активация кошелька <b>" + tag + "</b> за <b>" + price + "</b>" };
+  }
+  const a = num($("sellAmt").value);
+  if (!isFinite(a) || a <= 0) return null;
+  return { o: { t: "sell", amount: a }, s: "Продать <b>" + a + " TON</b>" };
+}
+function upd() {
+  const r = order();
+  $("sum").innerHTML = r ? r.s : "Заполните данные выше";
+  $("go").disabled = !r;
+}
+$("go").onclick = () => {
+  const r = order(); if (!r) return;
+  const p = r.o; const code = $("promo").value.trim();
+  if (code) p.promo = code;
+  if (tg && tg.sendData) { tg.sendData(JSON.stringify(p)); }
+  else { alert("Откройте магазин из Telegram-бота.\n\n" + JSON.stringify(p)); }
+};
+upd();
+</script>
+</body>
+</html>
